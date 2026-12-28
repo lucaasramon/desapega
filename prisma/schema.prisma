@@ -1,0 +1,61 @@
+// Banco SQLite: um único arquivo, sem instalar nada.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Item {
+  id            String   @id @default(cuid())
+  title         String
+  description   String   @default("")
+  // sala | quarto | cozinha | eletro | escritorio | decoracao | outros
+  category      String   @default("outros")
+  // novo | seminovo | usado
+  condition     String   @default("usado")
+  price         Int      // centavos
+  originalPrice Int?     // centavos (preço pago, para mostrar a economia)
+  dimensions    String?
+  // available | reserved | sold
+  status        String   @default("available")
+  // JSON: lista de nomes de arquivo das fotos
+  images        String   @default("[]")
+  featured      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orderItems OrderItem[]
+}
+
+model Order {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  customerName   String
+  customerPhone  String
+  // retirada | entrega
+  deliveryMethod String   @default("retirada")
+  address        String?
+  notes          String?
+  // pix | credito | debito | boleto
+  paymentMethod  String
+  // pending | paid | canceled
+  status         String   @default("pending")
+  total          Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  items OrderItem[]
+}
+
+model OrderItem {
+  id      String @id @default(cuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemId  String
+  item    Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  title   String
+  price   Int
+}
