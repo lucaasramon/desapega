@@ -13,7 +13,9 @@ export const store = {
 
 export const CATEGORIES: { id: string; label: string; emoji: string }[] = [
   { id: "sala", label: "Sala", emoji: "🛋️" },
-  { id: "quarto", label: "Quarto", emoji: "🛏️" },
+  { id: "quarto", label: "Quarto casal", emoji: "🛏️" },
+  { id: "quarto-zoe", label: "Quarto da Zoe", emoji: "🧸" },
+  { id: "area", label: "Área", emoji: "🧺" },
   { id: "cozinha", label: "Cozinha", emoji: "🍳" },
   { id: "eletro", label: "Eletros", emoji: "🔌" },
   { id: "escritorio", label: "Escritório", emoji: "💻" },

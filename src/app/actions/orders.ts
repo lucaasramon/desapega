@@ -15,8 +15,6 @@ const schema = z.object({
   itemIds: z.array(z.string()).min(1, "Sua sacola está vazia."),
   name: z.string().trim().min(2, "Informe seu nome."),
   phone: z.string().trim().refine((p) => p.replace(/\D/g, "").length >= 10, "Informe um WhatsApp com DDD."),
-  deliveryMethod: z.enum(["retirada", "entrega"]),
-  address: z.string().trim().optional(),
   notes: z.string().trim().max(1000).optional(),
   paymentMethod: z.enum(["pix", "credito", "debito", "boleto"], { message: "Escolha a forma de pagamento." }),
   cpf: z.string().trim().optional(),
@@ -44,7 +42,6 @@ export async function createOrder(input: z.input<typeof schema>): Promise<Create
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   const d = parsed.data;
-  if (d.deliveryMethod === "entrega" && !d.address) return { ok: false, error: "Informe o endereço de entrega." };
   const cpf = d.cpf?.replace(/\D/g, "") || null;
   if (asaasEnabled()) {
     if (d.paymentMethod === "debito") return { ok: false, error: "Escolha a forma de pagamento." };
@@ -67,8 +64,6 @@ export async function createOrder(input: z.input<typeof schema>): Promise<Create
           code,
           customerName: d.name,
           customerPhone: d.phone.replace(/\D/g, ""),
-          deliveryMethod: d.deliveryMethod,
-          address: d.deliveryMethod === "entrega" ? d.address : null,
           notes: d.notes || null,
           paymentMethod: d.paymentMethod,
           customerCpf: cpf,

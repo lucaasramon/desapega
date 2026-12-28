@@ -83,7 +83,6 @@ async function mensagemPedido(orderId: string, evento: Evento) {
     "",
     `👤 *Comprador:* ${o.customerName}`,
     `📱 ${formatarTelefone(o.customerPhone)}${zap ? ` · ${zap}` : ""}`,
-    o.deliveryMethod === "entrega" ? `🚚 *Entrega:* ${o.address}` : "🏠 *Retirada no local*",
     o.notes ? `📝 ${o.notes}` : null,
     "",
     "*Itens*",

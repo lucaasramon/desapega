@@ -67,7 +67,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   ))}
                 </ul>
                 <div className="mt-2 flex justify-between border-t border-stone-100 pt-2 text-sm font-bold"><span>Total · {paymentLabel(o.paymentMethod)}</span><span>{brl(o.total)}</span></div>
-                <p className="mt-1 text-xs text-stone-500">{o.deliveryMethod === "retirada" ? "Vai retirar" : `Entrega: ${o.address}`}{o.notes && ` · Obs.: ${o.notes}`}</p>
+                <p className="mt-1 text-xs text-stone-500">{o.notes && `Obs.: ${o.notes}`}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <a href={whatsappLink(o.customerPhone.length <= 11 ? `55${o.customerPhone}` : o.customerPhone, `Olá, ${o.customerName.split(" ")[0]}! Sobre o seu pedido #${o.code} de ${brl(o.total)}...`)} target="_blank" rel="noreferrer" className={buttonClass("outline", "sm", "text-emerald-700")}>
                     <MessageCircle className="size-4" /> WhatsApp

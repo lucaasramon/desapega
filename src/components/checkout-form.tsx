@@ -32,8 +32,6 @@ export function CheckoutForm({ methods, askCpf }: { methods: { id: PaymentMethod
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [cpf, setCpf] = useState("");
-  const [delivery, setDelivery] = useState<"retirada" | "entrega">("retirada");
-  const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [payment, setPayment] = useState<PaymentMethod | "">("");
 
@@ -56,8 +54,6 @@ export function CheckoutForm({ methods, askCpf }: { methods: { id: PaymentMethod
         itemIds: items.map((i) => i.id),
         name,
         phone,
-        deliveryMethod: delivery,
-        address,
         notes,
         paymentMethod: payment,
         cpf: askCpf ? cpf : undefined,
@@ -96,35 +92,14 @@ export function CheckoutForm({ methods, askCpf }: { methods: { id: PaymentMethod
                 <Input id="cpf" required inputMode="numeric" placeholder="000.000.000-00" value={cpf} onChange={(e) => setCpf(maskCpf(e.target.value))} />
               </div>
             )}
-          </section>
-
-          <section className="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-stone-200 sm:p-6">
-            <h2 className="font-semibold">2. Como vai levar?</h2>
-            <div className="grid grid-cols-2 gap-3">
-              {([
-                ["retirada", "Vou retirar", "Busco no local"],
-                ["entrega", "Preciso de entrega", "Frete a combinar"],
-              ] as const).map(([v, l, h]) => (
-                <button type="button" key={v} onClick={() => setDelivery(v)} className={cn("rounded-xl p-3 text-left ring-1 cursor-pointer", delivery === v ? "bg-brand-50 ring-2 ring-brand-600" : "ring-stone-200")}>
-                  <p className="text-sm font-semibold">{l}</p>
-                  <p className="text-xs text-stone-500">{h}</p>
-                </button>
-              ))}
-            </div>
-            {delivery === "entrega" && (
-              <div>
-                <Label htmlFor="address">Endereço de entrega</Label>
-                <Textarea id="address" rows={2} required value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Rua, número, bairro, cidade" />
-              </div>
-            )}
             <div>
               <Label htmlFor="notes" hint="(opcional)">Observações</Label>
-              <Textarea id="notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Melhor dia/horário para retirar, dúvidas..." />
+              <Textarea id="notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Dúvidas ou recados" />
             </div>
           </section>
 
           <section className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200 sm:p-6">
-            <h2 className="font-semibold">3. Forma de pagamento</h2>
+            <h2 className="font-semibold">2. Forma de pagamento</h2>
             <div className="grid grid-cols-2 gap-3">
               {methods.map((m) => {
                 const Icon = ICONS[m.id];

@@ -19,7 +19,6 @@ export default async function PedidoPage({ params, searchParams }: { params: Pro
     ...order.items.map((i) => `• ${i.title} — ${brl(i.price)}`),
     `*Total: ${brl(order.total)}*`,
     `Pagamento: ${paymentLabel(order.paymentMethod)}`,
-    `Entrega: ${order.deliveryMethod === "retirada" ? "vou retirar" : `entrega em ${order.address}`}`,
     `Nome: ${order.customerName}`,
     order.notes ? `Obs.: ${order.notes}` : "",
   ]
@@ -28,7 +27,7 @@ export default async function PedidoPage({ params, searchParams }: { params: Pro
 
   const status = {
     pending: { icon: Clock, color: "text-amber-600 bg-amber-50", title: novo ? "Pedido feito! Itens reservados 🎉" : "Aguardando pagamento", text: "Seus itens estão reservados. Siga as instruções abaixo para pagar." },
-    paid: { icon: CheckCircle2, color: "text-emerald-600 bg-emerald-50", title: "Pagamento confirmado!", text: "Obrigado! Vamos combinar a retirada pelo WhatsApp." },
+    paid: { icon: CheckCircle2, color: "text-emerald-600 bg-emerald-50", title: "Pagamento confirmado!", text: "Obrigado! Em breve entraremos em contato com você." },
     canceled: { icon: XCircle, color: "text-red-600 bg-red-50", title: "Pedido cancelado", text: "Este pedido foi cancelado e os itens voltaram para a venda." },
   }[order.status as "pending" | "paid" | "canceled"];
   const Icon = status.icon;
@@ -89,9 +88,7 @@ export default async function PedidoPage({ params, searchParams }: { params: Pro
         <div className="mt-3 flex justify-between border-t border-stone-200 pt-3 font-bold">
           <span>Total</span>
           <span>{brl(order.total)}</span>
-        </div>
-        <p className="mt-3 text-sm text-stone-500">{order.deliveryMethod === "retirada" ? store.pickupInfo : `Entrega em: ${order.address}`}</p>
-      </div>
+        </div>      </div>
       <p className="mt-6 text-center text-xs text-stone-500">Guarde este link para acompanhar seu pedido.</p>
     </div>
   );
