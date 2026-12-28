@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { asaasEnabled, createPayment, type PaymentMethod } from "@/lib/payments";
+import { installmentOptions } from "@/lib/card-fees";
 import { alertar, descreverErro, notificarNovoPedido } from "@/lib/whatsapp";
 
 export async function checkAvailability(ids: string[]) {
@@ -18,6 +19,7 @@ const schema = z.object({
   notes: z.string().trim().max(1000).optional(),
   paymentMethod: z.enum(["pix", "credito", "debito", "boleto"], { message: "Escolha a forma de pagamento." }),
   cpf: z.string().trim().optional(),
+  installments: z.number().int().min(1).optional(),
 });
 
 function validCpf(cpf: string) {
@@ -47,6 +49,7 @@ export async function createOrder(input: z.input<typeof schema>): Promise<Create
     if (d.paymentMethod === "debito") return { ok: false, error: "Escolha a forma de pagamento." };
     if (!cpf || !validCpf(cpf)) return { ok: false, error: "Informe um CPF válido." };
   }
+  const cardWithFee = asaasEnabled() && d.paymentMethod === "credito";
 
   try {
     const order = await db.$transaction(async (tx) => {
@@ -56,6 +59,15 @@ export async function createOrder(input: z.input<typeof schema>): Promise<Create
       // Reserva os itens de forma atômica
       const res = await tx.item.updateMany({ where: { id: { in: d.itemIds }, status: "available" }, data: { status: "reserved" } });
       if (res.count !== d.itemIds.length) throw Object.assign(new Error("indisponivel"), { unavailable: [] });
+
+      // Cartão (com Asaas): a taxa vai para o comprador. Recalcula aqui; não confia no navegador.
+      const total = items.reduce((a, i) => a + i.price, 0);
+      let card: { installments: number; chargedTotal: number } | null = null;
+      if (cardWithFee) {
+        const option = installmentOptions(total).find((o) => o.n === (d.installments ?? 1));
+        if (!option) throw Object.assign(new Error("parcelas"), { userError: "Escolha o número de parcelas de novo." });
+        card = { installments: option.n, chargedTotal: option.total };
+      }
 
       let code = newCode();
       while (await tx.order.findUnique({ where: { code } })) code = newCode();
@@ -67,7 +79,9 @@ export async function createOrder(input: z.input<typeof schema>): Promise<Create
           notes: d.notes || null,
           paymentMethod: d.paymentMethod,
           customerCpf: cpf,
-          total: items.reduce((a, i) => a + i.price, 0),
+          total,
+          installments: card?.installments ?? null,
+          chargedTotal: card?.chargedTotal ?? null,
           items: { create: items.map((i) => ({ itemId: i.id, title: i.title, price: i.price })) },
         },
         include: { items: true },
@@ -76,8 +90,9 @@ export async function createOrder(input: z.input<typeof schema>): Promise<Create
 
     const payment = await createPayment({
       code: order.code,
-      total: order.total,
+      total: order.chargedTotal ?? order.total,
       method: d.paymentMethod as PaymentMethod,
+      installments: order.installments,
       customer: { name: order.customerName, cpf, phone: order.customerPhone },
       description: `Pedido ${order.code}: ${order.items.map((i) => i.title).join(", ")}`,
     });
@@ -89,6 +104,8 @@ export async function createOrder(input: z.input<typeof schema>): Promise<Create
   } catch (e) {
     const unavailable = (e as { unavailable?: string[] }).unavailable;
     if (unavailable) return { ok: false, error: "Ops! Algum item acabou de ser reservado por outra pessoa.", unavailable };
+    const userError = (e as { userError?: string }).userError;
+    if (userError) return { ok: false, error: userError };
     console.error(e);
     alertar("Erro ao finalizar um pedido", {
       Comprador: d.name,

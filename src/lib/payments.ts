@@ -3,6 +3,7 @@
 // link enviado pelo vendedor). Com a chave, o site cria a cobrança no Asaas e
 // manda o comprador para a página de pagamento; o webhook confirma o pedido.
 
+import { CARD_MAX_INSTALLMENTS } from "@/lib/card-fees";
 import { brl } from "@/lib/utils";
 import { alertar, descreverErro } from "@/lib/whatsapp";
 
@@ -23,12 +24,17 @@ export function asaasEnabled() {
 export function availableMethods() {
   if (!asaasEnabled()) return PAYMENT_METHODS;
   return PAYMENT_METHODS.filter((m) => m.id !== "debito").map((m) =>
-    m.id === "credito" ? { ...m, hint: "À vista, pago no site do Asaas" } : m.id === "boleto" ? { ...m, hint: "Pague até amanhã" } : m,
+    m.id === "credito"
+      ? { ...m, hint: `Até ${CARD_MAX_INSTALLMENTS}x · com a taxa do cartão` }
+      : m.id === "boleto"
+        ? { ...m, hint: "Pague até amanhã" }
+        : m,
   );
 }
 
-export function paymentLabel(id: string) {
-  return PAYMENT_METHODS.find((m) => m.id === id)?.label ?? id;
+export function paymentLabel(id: string, installments?: number | null) {
+  const label = PAYMENT_METHODS.find((m) => m.id === id)?.label ?? id;
+  return id === "credito" && installments ? `${label} em ${installments}x` : label;
 }
 
 export type PaymentResult = { kind: "manual" } | { kind: "redirect"; url: string; paymentId: string };
@@ -74,7 +80,9 @@ async function findOrCreateCustomer(c: { name: string; cpf: string; phone: strin
 export async function cancelPayment(paymentId: string | null | undefined, orderCode: string) {
   if (!asaasEnabled() || !paymentId) return;
   try {
-    await asaas(`/payments/${paymentId}`, { method: "DELETE" });
+    // Parcelado: apaga o parcelamento inteiro, não só a primeira parcela.
+    const p = await asaas<{ installment?: string | null }>(`/payments/${paymentId}`);
+    await asaas(p.installment ? `/installments/${p.installment}` : `/payments/${paymentId}`, { method: "DELETE" });
   } catch (e) {
     console.error("Falha ao apagar cobrança no Asaas:", e);
     alertar("Não foi possível apagar a cobrança no Asaas", {
@@ -89,8 +97,11 @@ export async function cancelPayment(paymentId: string | null | undefined, orderC
 /** Cria a cobrança. Se o Asaas não estiver configurado (ou falhar), cai no modo manual. */
 export async function createPayment(order: {
   code: string;
+  /** Valor a cobrar, em centavos (no cartão, já com a taxa). */
   total: number;
   method: PaymentMethod;
+  /** Cartão: número de parcelas (1 = à vista). */
+  installments?: number | null;
   customer: { name: string; cpf?: string | null; phone: string };
   description: string;
 }): Promise<PaymentResult> {
@@ -104,7 +115,9 @@ export async function createPayment(order: {
       body: {
         customer,
         billingType,
-        value: order.total / 100,
+        ...(order.installments && order.installments > 1
+          ? { installmentCount: order.installments, totalValue: order.total / 100 }
+          : { value: order.total / 100 }),
         // Vence amanhã: sem pagamento, o Asaas avisa (PAYMENT_OVERDUE) no dia
         // seguinte e o pedido é cancelado — a reserva dura no máximo ~2 dias.
         dueDate: dueDate(1),
@@ -118,7 +131,7 @@ export async function createPayment(order: {
     alertar("Falha ao criar cobrança no Asaas", {
       Pedido: order.code,
       Valor: brl(order.total),
-      Forma: paymentLabel(order.method),
+      Forma: paymentLabel(order.method, order.installments),
       Erro: descreverErro(e),
       "O que acontece": "O pedido foi criado e o comprador caiu no pagamento manual (WhatsApp).",
     }, { chave: "asaas:cobranca" });

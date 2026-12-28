@@ -88,7 +88,10 @@ async function mensagemPedido(orderId: string, evento: Evento) {
     "*Itens*",
     ...o.items.map((i) => `▪️ ${i.title} — ${brl(i.price)}`),
     "",
-    `💵 *Total: ${brl(o.total)}* — ${paymentLabel(o.paymentMethod)}`,
+    `💵 *Total: ${brl(o.total)}* — ${paymentLabel(o.paymentMethod, o.installments)}`,
+    o.chargedTotal && o.chargedTotal !== o.total
+      ? `💳 Comprador paga ${brl(o.chargedTotal)} no cartão (taxa de ${brl(o.chargedTotal - o.total)} por conta dele)`
+      : null,
     appUrl ? `\n🔗 ${appUrl}/admin` : null,
   ]
     .filter((l) => l !== null)

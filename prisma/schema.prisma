@@ -46,6 +46,9 @@ model Order {
   // pending | paid | canceled
   status         String   @default("pending")
   total          Int
+  // Cartão de crédito: parcelas e total cobrado com a taxa (paga pelo comprador)
+  installments   Int?
+  chargedTotal   Int?
   customerCpf    String?
   // Cobrança no Asaas (quando ASAAS_API_KEY está configurada)
   asaasPaymentId String?  @unique

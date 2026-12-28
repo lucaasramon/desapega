@@ -20,7 +20,9 @@ function tokenOk(received: string | null) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-type Payload = { event?: string; payment?: { id?: string; externalReference?: string; value?: number } };
+// No cartão parcelado, cada parcela é uma cobrança: todas trazem o mesmo
+// `installment` e o mesmo externalReference (código do pedido).
+type Payload = { event?: string; payment?: { id?: string; externalReference?: string; value?: number; installment?: string | null } };
 
 export async function POST(req: Request) {
   if (!tokenOk(req.headers.get("asaas-access-token"))) {
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
       Cobrança: body.payment.id,
       Referência: body.payment.externalReference,
       Valor: body.payment.value != null ? brl(Math.round(body.payment.value * 100)) : undefined,
-    }, { nivel: "aviso", chave: `asaas:sem-pedido:${body.payment.id}` });
+    }, { nivel: "aviso", chave: `asaas:sem-pedido:${body.payment.installment ?? body.payment.id}` });
     return Response.json({ ok: true });
   }
   if (order.status === "paid") return Response.json({ ok: true });

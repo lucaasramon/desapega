@@ -13,12 +13,14 @@ export default async function PedidoPage({ params, searchParams }: { params: Pro
   const { novo } = await searchParams;
   const order = await db.order.findUnique({ where: { code: code.toUpperCase() }, include: { items: true } });
   if (!order) notFound();
+  // No cartão, o total cobrado inclui a taxa (paga pelo comprador).
+  const cobrado = order.chargedTotal ?? order.total;
 
   const message = [
     `Olá! Fiz o pedido *${order.code}* no site:`,
     ...order.items.map((i) => `• ${i.title} — ${brl(i.price)}`),
-    `*Total: ${brl(order.total)}*`,
-    `Pagamento: ${paymentLabel(order.paymentMethod)}`,
+    `*Total: ${brl(cobrado)}*`,
+    `Pagamento: ${paymentLabel(order.paymentMethod, order.installments)}`,
     `Nome: ${order.customerName}`,
     order.notes ? `Obs.: ${order.notes}` : "",
   ]
@@ -44,10 +46,10 @@ export default async function PedidoPage({ params, searchParams }: { params: Pro
       {order.status === "pending" && (
         <div className="mt-8 space-y-4">
           <div className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
-            <p className="text-sm font-semibold text-stone-500">Como pagar · {paymentLabel(order.paymentMethod)}</p>
+            <p className="text-sm font-semibold text-stone-500">Como pagar · {paymentLabel(order.paymentMethod, order.installments)}</p>
             {order.paymentUrl ? (
               <div className="mt-3 space-y-3">
-                <p className="text-[15px]">Pague <strong>{brl(order.total)}</strong> com segurança pelo Asaas. A confirmação aparece aqui automaticamente.</p>
+                <p className="text-[15px]">Pague <strong>{order.installments && order.installments > 1 ? `${order.installments}x (total ${brl(cobrado)})` : brl(cobrado)}</strong> com segurança pelo Asaas. A confirmação aparece aqui automaticamente.</p>
                 <p className="text-sm text-stone-500">Pague até amanhã. Depois disso o pedido é cancelado e os itens voltam para a venda.</p>
                 <a href={order.paymentUrl} className="flex h-13 items-center justify-center gap-2 rounded-xl bg-brand-600 text-base font-semibold text-white shadow-sm">
                   <CreditCard className="size-5" /> Pagar agora
@@ -85,10 +87,17 @@ export default async function PedidoPage({ params, searchParams }: { params: Pro
             </li>
           ))}
         </ul>
+        {cobrado !== order.total && (
+          <div className="mt-3 flex justify-between border-t border-stone-200 pt-3 text-sm text-stone-600">
+            <span>Taxa do cartão ({order.installments}x)</span>
+            <span>{brl(cobrado - order.total)}</span>
+          </div>
+        )}
         <div className="mt-3 flex justify-between border-t border-stone-200 pt-3 font-bold">
           <span>Total</span>
-          <span>{brl(order.total)}</span>
-        </div>      </div>
+          <span>{brl(cobrado)}</span>
+        </div>
+      </div>
       <p className="mt-6 text-center text-xs text-stone-500">Guarde este link para acompanhar seu pedido.</p>
     </div>
   );

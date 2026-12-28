@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ArrowLeft, Barcode, CreditCard, Loader2, QrCode, Wallet } from "lucide-react";
 import { useCart } from "@/components/cart";
-import { buttonClass, Input, Label, Textarea } from "@/components/ui";
+import { buttonClass, Input, Label, Select, Textarea } from "@/components/ui";
 import type { PaymentMethod } from "@/lib/payments";
+import { installmentOptions } from "@/lib/card-fees";
 import { brl, cn } from "@/lib/utils";
 import { createOrder } from "@/app/actions/orders";
 
@@ -34,6 +35,7 @@ export function CheckoutForm({ methods, askCpf }: { methods: { id: PaymentMethod
   const [cpf, setCpf] = useState("");
   const [notes, setNotes] = useState("");
   const [payment, setPayment] = useState<PaymentMethod | "">("");
+  const [installments, setInstallments] = useState(1);
 
   if (!ready) return null;
   if (!items.length) {
@@ -44,6 +46,12 @@ export function CheckoutForm({ methods, askCpf }: { methods: { id: PaymentMethod
       </div>
     );
   }
+
+  // Cartão com Asaas: a taxa é somada ao total (o vendedor recebe o preço cheio).
+  const cardFee = askCpf && payment === "credito";
+  const options = installmentOptions(total);
+  const chosen = options.find((o) => o.n === installments) ?? options[0];
+  const payTotal = cardFee ? chosen.total : total;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +65,7 @@ export function CheckoutForm({ methods, askCpf }: { methods: { id: PaymentMethod
         notes,
         paymentMethod: payment,
         cpf: askCpf ? cpf : undefined,
+        installments: cardFee ? chosen.n : undefined,
       });
       if (!res.ok) {
         setError(res.error);
@@ -114,6 +123,21 @@ export function CheckoutForm({ methods, askCpf }: { methods: { id: PaymentMethod
                 );
               })}
             </div>
+            {cardFee && (
+              <div className="pt-1">
+                <Label htmlFor="installments">Parcelas</Label>
+                <Select id="installments" value={chosen.n} onChange={(e) => setInstallments(Number(e.target.value))}>
+                  {options.map((o) => (
+                    <option key={o.n} value={o.n}>
+                      {o.n === 1 ? `À vista: ${brl(o.total)}` : `${o.n}x de ${brl(o.each)} (total ${brl(o.total)})`}
+                    </option>
+                  ))}
+                </Select>
+                <p className="mt-1.5 text-xs text-stone-500">
+                  No cartão, a taxa da operadora é somada ao valor. No Pix ou no boleto você paga só {brl(total)}.
+                </p>
+              </div>
+            )}
           </section>
         </div>
 
@@ -127,9 +151,15 @@ export function CheckoutForm({ methods, askCpf }: { methods: { id: PaymentMethod
               </li>
             ))}
           </ul>
+          {cardFee && (
+            <div className="flex justify-between border-t border-stone-200 pt-3 text-sm text-stone-600">
+              <span>Taxa do cartão ({chosen.n}x)</span>
+              <span>{brl(chosen.total - total)}</span>
+            </div>
+          )}
           <div className="flex justify-between border-t border-stone-200 pt-3 font-bold">
             <span>Total</span>
-            <span>{brl(total)}</span>
+            <span>{brl(payTotal)}</span>
           </div>
           <p className="text-xs text-stone-500">{askCpf ? "Ao confirmar, os itens ficam reservados e você vai para a página de pagamento." : "Ao confirmar, os itens ficam reservados para você enquanto combinamos o pagamento."}</p>
         </aside>
@@ -140,7 +170,7 @@ export function CheckoutForm({ methods, askCpf }: { methods: { id: PaymentMethod
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <button type="submit" disabled={pending} className={buttonClass("primary", "lg", "w-full")}>
             {pending && <Loader2 className="size-5 animate-spin" />}
-            Confirmar pedido · {brl(total)}
+            Confirmar pedido · {cardFee && chosen.n > 1 ? `${chosen.n}x de ${brl(chosen.each)}` : brl(payTotal)}
           </button>
         </div>
       </div>
