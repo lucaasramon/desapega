@@ -57,16 +57,16 @@ Para testar sem dinheiro de verdade, use uma chave da conta sandbox e `ASAAS_BAS
 
 ## Pagamentos
 
-Hoje o pagamento é combinado com você, como descrito em "Como funciona".
-
-Quando escolher uma plataforma (Mercado Pago, PagSeguro, Asaas, Stripe...), basta implementar `createPayment()` em `src/lib/payments.ts`. Ela retorna o link de pagamento, e o site já redireciona o comprador para ele.
+Com o Asaas configurado, o pagamento é automático (veja "Pagamento pelo Asaas"). Sem ele, é combinado pelo WhatsApp.
 
 ## Colocando no ar
 
-O site guarda o banco (SQLite) e as fotos (`data/uploads`) no próprio servidor. Por isso, use uma hospedagem com disco persistente, como Railway, Render (com disk) ou uma VPS:
+O site roda na Vercel:
 
-```bash
-npm run build && npm start
-```
+- **Banco:** Postgres no Neon (Vercel → Storage → Neon, ligado ao projeto). A Vercel cria `DATABASE_URL` e `DATABASE_URL_UNPOOLED` sozinha.
+- **Fotos:** Vercel Blob (`BLOB_READ_WRITE_TOKEN`, criado ao ligar o Blob ao projeto).
+- **Tabelas:** depois de mudar `prisma/schema.prisma`, rode `npx prisma db push` com as URLs do Neon no `.env`.
+
+No computador, use as mesmas URLs do Neon no `.env`. Sem `BLOB_READ_WRITE_TOKEN`, as fotos vão para `data/uploads`.
 
 O site não aparece no Google (`noindex`): só entra quem tem o link.

@@ -27,8 +27,9 @@ export function images(json: string): string[] {
   }
 }
 
+/** Foto no Vercel Blob (URL completa) ou na pasta local (só o nome do arquivo). */
 export function imageUrl(file: string) {
-  return `/fotos/${file}`;
+  return /^https?:\/\//.test(file) ? file : `/fotos/${file}`;
 }
 
 export function whatsappLink(phone: string, text: string) {

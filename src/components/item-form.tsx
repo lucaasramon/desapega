@@ -6,7 +6,7 @@ import { Camera, Loader2, Star, X } from "lucide-react";
 import { CATEGORIES } from "@/config/store";
 import { buttonClass, Input, Label, Select, Textarea } from "./ui";
 import { saveItemAction } from "@/app/actions/admin";
-import { cn } from "@/lib/utils";
+import { cn, imageUrl } from "@/lib/utils";
 
 type Item = {
   id: string;
@@ -83,7 +83,7 @@ export function ItemForm({ item }: { item?: Item }) {
         <Label>Fotos <span className="font-normal text-stone-500">(a primeira é a capa)</span></Label>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {keep.map((f, i) => (
-            <Thumb key={f} src={`/fotos/${f}`} cover={i === 0} onRemove={() => setKeep(keep.filter((x) => x !== f))} />
+            <Thumb key={f} src={imageUrl(f)} cover={i === 0} onRemove={() => setKeep(keep.filter((x) => x !== f))} />
           ))}
           {added.map((a, i) => (
             <Thumb key={a.url} src={a.url} cover={keep.length === 0 && i === 0} onRemove={() => setAdded(added.filter((x) => x !== a))} />
