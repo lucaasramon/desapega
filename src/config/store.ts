@@ -4,6 +4,7 @@ export const store = {
   seller: process.env.SELLER_NAME || "Vendedor",
   whatsapp: (process.env.SELLER_WHATSAPP || "").replace(/\D/g, ""),
   city: process.env.CITY || "",
+  destination: process.env.DESTINATION || "",
   deadline: process.env.DEADLINE || "",
   pickupInfo: process.env.PICKUP_INFO || "Retirada combinada pelo WhatsApp.",
   pixKey: process.env.PIX_KEY || "",

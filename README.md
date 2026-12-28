@@ -28,11 +28,32 @@ No `.env` você define:
 
 - `STORE_NAME`: nome do site.
 - `SELLER_NAME`: seu nome.
-- `CITY`: sua cidade.
+- `CITY`: cidade onde os itens estão (onde é a retirada).
+- `DESTINATION`: para onde você está se mudando. Aparece como "Estou me mudando para ...".
 - `DEADLINE`: prazo final de retirada.
 - `SELLER_WHATSAPP`: seu WhatsApp com DDI e DDD, só números. Ex.: `5511999998888`.
 - `PIX_KEY` e `PIX_NAME`: aparecem para quem escolher Pix.
 - `PICKUP_INFO`: texto sobre a retirada.
+- `ASAAS_API_KEY`, `ASAAS_BASE_URL`, `ASAAS_WEBHOOK_TOKEN`: pagamento automático pelo Asaas (veja abaixo).
+
+## Avisos no WhatsApp
+
+Com `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` e `EVOLUTION_INSTANCE` preenchidos, o site manda pelo WhatsApp:
+
+- **Vendas** (`WHATSAPP_GRUPO_VENDAS`): cada pedido novo e cada pagamento confirmado, pelo Asaas ou marcado no painel.
+- **Alertas** (`WHATSAPP_GRUPO_ALERTAS`): falha ao criar pedido ou cobrança no Asaas, webhook recusado, pagamento sem pedido ou de pedido cancelado, e qualquer erro do servidor. O mesmo alerta é enviado no máximo uma vez a cada 10 minutos.
+
+Sem grupos definidos, tudo vai para o `SELLER_WHATSAPP`. Se a Evolution estiver fora do ar, a venda continua normalmente.
+
+## Pagamento pelo Asaas
+
+Sem `ASAAS_API_KEY`, o pagamento é combinado pelo WhatsApp. Com a chave:
+
+1. O comprador informa o CPF no checkout (o Asaas exige) e vai para a página de pagamento do Asaas (Pix, boleto ou crédito à vista). Débito não aparece, porque o Asaas não aceita débito online.
+2. No Asaas, em **Integrações → Webhooks**, cadastre `https://SEU-SITE/api/asaas/webhook` com os eventos de cobrança e um token de autenticação. Coloque o mesmo token em `ASAAS_WEBHOOK_TOKEN`.
+3. Quando o pagamento é confirmado, o pedido vira "pago" e os itens, "vendidos", sozinhos.
+
+Para testar sem dinheiro de verdade, use uma chave da conta sandbox e `ASAAS_BASE_URL="https://sandbox.asaas.com/api/v3"`.
 
 ## Pagamentos
 

@@ -38,7 +38,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
     <>
       <section className="px-4 pb-4 pt-6">
         <div className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 p-6 text-white sm:p-10">
-          <p className="text-sm font-medium text-brand-100">Estou me mudando 🚚</p>
+          <p className="text-sm font-medium text-brand-100">Estou me mudando{store.destination && ` para ${store.destination}`} 🚚</p>
           <h1 className="mt-1 text-2xl font-bold leading-tight sm:text-4xl">Tudo precisa ir! Móveis e objetos com preço de desapego.</h1>
           <div className="mt-5 flex flex-col gap-2 text-sm text-brand-50 sm:flex-row sm:gap-6">
             {store.city && <span className="flex items-center gap-2"><MapPin className="size-4" /> {store.city}</span>}

@@ -7,6 +7,8 @@ import { db } from "@/lib/db";
 import { checkPassword, login, logout, requireAdmin } from "@/lib/auth";
 import { deleteImage, saveImage } from "@/lib/uploads";
 import { images, parseBRL } from "@/lib/utils";
+import { notificarPagamentoConfirmado } from "@/lib/whatsapp";
+import { cancelPayment } from "@/lib/payments";
 
 export async function loginAction(_: unknown, fd: FormData) {
   await new Promise((r) => setTimeout(r, 400)); // dificulta tentativa e erro
@@ -104,5 +106,7 @@ export async function setOrderStatusAction(fd: FormData) {
       data: { status: status === "paid" ? "sold" : status === "canceled" ? "available" : "reserved" },
     }),
   ]);
+  if (status === "paid" && order.status !== "paid") notificarPagamentoConfirmado(order.id);
+  if (status === "canceled" && order.status === "pending") await cancelPayment(order.asaasPaymentId, order.code);
   revalidatePath("/admin");
 }

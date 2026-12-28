@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { CheckCircle2, Clock, MessageCircle, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, CreditCard, MessageCircle, XCircle } from "lucide-react";
 import { db } from "@/lib/db";
 import { store } from "@/config/store";
 import { paymentLabel } from "@/lib/payments";
@@ -46,7 +46,15 @@ export default async function PedidoPage({ params, searchParams }: { params: Pro
         <div className="mt-8 space-y-4">
           <div className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
             <p className="text-sm font-semibold text-stone-500">Como pagar · {paymentLabel(order.paymentMethod)}</p>
-            {order.paymentMethod === "pix" && store.pixKey ? (
+            {order.paymentUrl ? (
+              <div className="mt-3 space-y-3">
+                <p className="text-[15px]">Pague <strong>{brl(order.total)}</strong> com segurança pelo Asaas. A confirmação aparece aqui automaticamente.</p>
+                <p className="text-sm text-stone-500">Pague até amanhã. Depois disso o pedido é cancelado e os itens voltam para a venda.</p>
+                <a href={order.paymentUrl} className="flex h-13 items-center justify-center gap-2 rounded-xl bg-brand-600 text-base font-semibold text-white shadow-sm">
+                  <CreditCard className="size-5" /> Pagar agora
+                </a>
+              </div>
+            ) : order.paymentMethod === "pix" && store.pixKey ? (
               <div className="mt-3 space-y-3">
                 <p className="text-[15px]">Faça um Pix de <strong>{brl(order.total)}</strong> para a chave abaixo e envie o comprovante pelo WhatsApp:</p>
                 <div className="flex items-center gap-2 rounded-xl bg-stone-100 p-2 pl-4">
