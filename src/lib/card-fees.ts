@@ -30,7 +30,8 @@ export function installmentOptions(price: number): InstallmentOption[] {
   const out: InstallmentOption[] = [];
   for (let n = 1; n <= CARD_MAX_INSTALLMENTS; n++) {
     const total = cardTotal(price, n);
-    const each = Math.ceil(total / n);
+    // Como o Asaas: parcela arredondada para baixo; os centavos que sobram vão numa parcela.
+    const each = Math.floor(total / n);
     if (n > 1 && each < MIN_INSTALLMENT) break;
     out.push({ n, total, each });
   }
