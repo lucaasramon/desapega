@@ -30,6 +30,7 @@ No `.env` você define:
 - `SELLER_NAME`: seu nome.
 - `CITY`: cidade onde os itens estão (onde é a retirada).
 - `DESTINATION`: para onde você está se mudando. Aparece como "Estou me mudando para ...".
+- `PICKUP_START`: primeiro dia de retirada.
 - `DEADLINE`: prazo final de retirada.
 - `SELLER_WHATSAPP`: seu WhatsApp com DDI e DDD, só números. Ex.: `5511999998888`.
 - `PIX_KEY` e `PIX_NAME`: aparecem para quem escolher Pix.

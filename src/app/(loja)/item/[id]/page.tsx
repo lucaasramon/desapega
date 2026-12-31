@@ -55,7 +55,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                 </>
               )}
             </div>
-            <p className="mt-1 text-sm text-stone-500">Pix, crédito, débito ou boleto</p>
+            <p className="mt-1 text-sm text-stone-500">Pix, crédito ou débito</p>
           </div>
 
           <div className="hidden sm:block">
@@ -84,7 +84,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
 
           <div className="rounded-xl bg-brand-50 p-4 text-sm text-brand-900 ring-1 ring-brand-200">
             <p className="font-semibold">Retirada</p>
-            <p className="mt-0.5">{store.pickupInfo}{store.deadline && ` Prazo: até ${store.deadline}.`}</p>
+            <p className="mt-0.5">{store.pickupInfo}{store.deadline && ` Prazo: de ${store.pickupStart} até ${store.deadline}.`}</p>
           </div>
 
           {store.whatsapp && (
