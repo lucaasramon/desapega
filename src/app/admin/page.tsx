@@ -24,19 +24,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     db.item.findMany({ orderBy: { createdAt: "desc" } }),
     db.order.findMany({ include: { items: true }, orderBy: { createdAt: "desc" } }),
   ]);
-  const sold = orders.filter((o) => o.status === "paid").reduce((a, o) => a + o.total, 0);
+  // Itens que não estão em nenhum pedido ativo (reservados ou vendidos "por fora").
+  const inOrder = new Set(orders.filter((o) => o.status !== "canceled").flatMap((o) => o.items.map((i) => i.itemId)));
+  const outside = items.filter((i) => !inOrder.has(i.id));
+  const sum = (list: { price: number }[]) => list.reduce((a, i) => a + i.price, 0);
+  const sold = orders.filter((o) => o.status === "paid").reduce((a, o) => a + o.total, 0) + sum(outside.filter((i) => i.status === "sold"));
   const waiting = orders.filter((o) => o.status === "pending");
   const available = items.filter((i) => i.status === "available");
+  const reserved = sum(outside.filter((i) => i.status === "reserved"));
+  const pendingTotal = waiting.reduce((a, o) => a + o.total, 0);
+  const grandTotal = sold + pendingTotal + reserved + sum(outside.filter((i) => i.status === "available"));
   orders.sort((a, b) => (a.status === "pending" ? 0 : 1) - (b.status === "pending" ? 0 : 1));
 
   return (
     <>
       <AdminHeader />
       <div className="mx-auto max-w-5xl px-4 pb-24 pt-5">
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          <Stat label="Já vendido" value={brl(sold)} />
-          <Stat label="Aguardando" value={brl(waiting.reduce((a, o) => a + o.total, 0))} hint={`${waiting.length} pedido(s)`} />
-          <Stat label="À venda" value={String(available.length)} hint={brl(available.reduce((a, i) => a + i.price, 0))} />
+        <Stat label="Valor total (vendido + reservado + falta vender)" value={brl(grandTotal)} />
+        <div className="mt-2 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
+          <Stat label="Vendido" value={brl(sold)} />
+          <Stat label="Reservado" value={brl(pendingTotal + reserved)} hint={waiting.length ? `${brl(pendingTotal)} aguardando pagamento` : undefined} />
+          <Stat label="Falta vender" value={brl(sum(available))} hint={`${available.length} item(ns)`} />
         </div>
 
         <div className="mt-5 flex gap-2">
